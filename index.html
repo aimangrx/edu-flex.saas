@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduFlex SaaS 2.0</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:tahoma}
+body{background:#f4f6f9;transition:.3s}
+.dark{background:#1e1e2f;color:#fff}
+
+header{
+background:#4361ee;
+color:#fff;
+padding:15px 30px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+button{
+padding:8px 15px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+}
+
+.primary{background:#4361ee;color:#fff}
+.danger{background:#e63946;color:#fff}
+.success{background:#2a9d8f;color:#fff}
+
+.container{padding:30px}
+
+.card{
+background:#fff;
+padding:20px;
+border-radius:10px;
+box-shadow:0 5px 15px rgba(0,0,0,0.1);
+margin-bottom:20px;
+}
+
+.dark .card{background:#2a2a40}
+
+input,select{
+width:100%;
+padding:8px;
+margin:5px 0;
+border:1px solid #ccc;
+border-radius:5px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+gap:20px;
+}
+
+.hidden{display:none}
+
+.sidebar{
+position:fixed;
+right:0;
+top:0;
+bottom:0;
+width:220px;
+background:#1e1e2f;
+color:#fff;
+padding:20px;
+}
+
+.sidebar a{
+display:block;
+color:#fff;
+margin:10px 0;
+text-decoration:none;
+cursor:pointer;
+}
+
+.main{
+margin-right:240px;
+padding:30px;
+}
+
+.stat{
+background:#4361ee;
+color:#fff;
+padding:20px;
+border-radius:10px;
+text-align:center;
+}
+
+footer{
+text-align:center;
+padding:15px;
+margin-top:40px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>EduFlex SaaS 2.0</h2>
+<div>
+<button onclick="toggleDark()">🌙</button>
+<button onclick="logout()">تسجيل خروج</button>
+</div>
+</header>
+
+<div id="auth" class="container">
+<div class="card">
+<h3>تسجيل / دخول</h3>
+<input id="name" placeholder="الاسم">
+<input id="email" placeholder="البريد">
+<select id="role">
+<option value="student">طالب</option>
+<option value="instructor">مدرب</option>
+<option value="admin">أدمن</option>
+</select>
+<button class="primary" onclick="login()">دخول</button>
+</div>
+</div>
+
+<div id="dashboard" class="hidden">
+
+<div class="sidebar">
+<h3>لوحة التحكم</h3>
+<a onclick="show('home')">الرئيسية</a>
+<a onclick="show('courses')">الدورات</a>
+<a onclick="show('createCourse')">إضافة دورة</a>
+<a onclick="show('subscription')">الاشتراك</a>
+</div>
+
+<div class="main">
+
+<div id="home">
+<h2>الإحصائيات</h2>
+<div class="grid">
+<div class="stat" id="totalUsers">0 مستخدم</div>
+<div class="stat" id="totalCourses">0 دورة</div>
+<div class="stat" id="myRole"></div>
+</div>
+</div>
+
+<div id="courses" class="hidden">
+<h2>كل الدورات</h2>
+<div id="courseList" class="grid"></div>
+</div>
+
+<div id="createCourse" class="hidden">
+<h2>إضافة دورة</h2>
+<div class="card">
+<input id="courseTitle" placeholder="عنوان الدورة">
+<input id="coursePrice" placeholder="السعر">
+<button class="success" onclick="addCourse()">حفظ</button>
+</div>
+</div>
+
+<div id="subscription" class="hidden">
+<h2>نظام الاشتراك</h2>
+<div class="card">
+<p>الخطة الشهرية: 49$</p>
+<button class="primary" onclick="subscribe()">تفعيل اشتراك تجريبي</button>
+<p id="subStatus"></p>
+</div>
+</div>
+
+</div>
+</div>
+
+<footer>
+© 2026 EduFlex SaaS 2.0
+</footer>
+
+<script>
+let currentUser=null;
+
+function toggleDark(){
+document.body.classList.toggle("dark");
+}
+
+function login(){
+let name=document.getElementById("name").value;
+let email=document.getElementById("email").value;
+let role=document.getElementById("role").value;
+
+if(!name||!email)return alert("اكمل البيانات");
+
+currentUser={name,email,role};
+localStorage.setItem("user",JSON.stringify(currentUser));
+
+document.getElementById("auth").classList.add("hidden");
+document.getElementById("dashboard").classList.remove("hidden");
+
+updateStats();
+renderCourses();
+}
+
+function logout(){
+localStorage.clear();
+location.reload();
+}
+
+function show(section){
+["home","courses","createCourse","subscription"].forEach(id=>{
+document.getElementById(id).classList.add("hidden");
+});
+document.getElementById(section).classList.remove("hidden");
+}
+
+function addCourse(){
+if(currentUser.role==="student") return alert("غير مسموح");
+
+let title=document.getElementById("courseTitle").value;
+let price=document.getElementById("coursePrice").value;
+
+let courses=JSON.parse(localStorage.getItem("courses")||"[]");
+courses.push({title,price,owner:currentUser.email});
+localStorage.setItem("courses",JSON.stringify(courses));
+
+renderCourses();
+updateStats();
+alert("تم إضافة الدورة");
+}
+
+function renderCourses(){
+let courses=JSON.parse(localStorage.getItem("courses")||"[]");
+let container=document.getElementById("courseList");
+container.innerHTML="";
+
+courses.forEach((c,i)=>{
+container.innerHTML+=`
+<div class="card">
+<h3>${c.title}</h3>
+<p>${c.price}$</p>
+${currentUser.role!=="student" ? 
+`<button class="danger" onclick="deleteCourse(${i})">حذف</button>` : 
+`<button class="primary">شراء</button>`}
+</div>
+`;
+});
+}
+
+function deleteCourse(i){
+let courses=JSON.parse(localStorage.getItem("courses"));
+courses.splice(i,1);
+localStorage.setItem("courses",JSON.stringify(courses));
+renderCourses();
+updateStats();
+}
+
+function subscribe(){
+localStorage.setItem("subscription","active");
+document.getElementById("subStatus").innerText="✅ اشتراك مفعل";
+}
+
+function updateStats(){
+let users=1;
+let courses=JSON.parse(localStorage.getItem("courses")||"[]").length;
+
+document.getElementById("totalUsers").innerText=users+" مستخدم";
+document.getElementById("totalCourses").innerText=courses+" دورة";
+document.getElementById("myRole").innerText="صلاحيتك: "+currentUser.role;
+}
+
+window.onload=function(){
+let saved=localStorage.getItem("user");
+if(saved){
+currentUser=JSON.parse(saved);
+document.getElementById("auth").classList.add("hidden");
+document.getElementById("dashboard").classList.remove("hidden");
+updateStats();
+renderCourses();
+}
+}
+</script>
+
+</body>
+  </html>
